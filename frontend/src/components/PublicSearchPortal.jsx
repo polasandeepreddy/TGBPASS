@@ -11,7 +11,6 @@ import {
   ChevronRight,
   ChevronDown,
   X,
-  ShieldCheck,
   FileText,
   Filter,
   Award,
@@ -253,17 +252,9 @@ export default function PublicSearchPortal({
         background: 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
         border: '1px solid #bae6fd'
       }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '5px 14px', borderRadius: 'var(--radius-full)', background: '#e0f2fe', color: '#0369a1', fontSize: '0.82rem', fontWeight: 700, marginBottom: '14px' }}>
-          <ShieldCheck size={16} />
-          <span>OFFICIAL CITIZEN VERIFICATION & DOCUMENT SEARCH ENGINE</span>
-        </div>
-
-        <h1 style={{ fontSize: '2.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '8px', lineHeight: 1.2 }}>
+        <h1 style={{ fontSize: '2.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '20px', lineHeight: 1.2 }}>
           Telangana Building Permission & Document Search
         </h1>
-        <p style={{ color: '#475569', fontSize: '0.98rem', maxWidth: '780px', margin: '0 auto 18px', lineHeight: 1.5 }}>
-          Search and access official <strong>Proceeding Letters</strong>, certified <strong>Site Inspection Reports</strong>, and approved <strong>Drawing Blueprint PDFs</strong> across all state archives in one unified portal.
-        </p>
 
         {/* Dataset Dropdown directly at top of the search */}
         <div style={{
