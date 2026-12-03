@@ -144,9 +144,29 @@ for key, p in progress.items():
     added[name] += 1
 print(f"added from progress.json: {added}")
 
+def match_file(entry, in_folder):
+    wanted, kind = entry.get('n', '').lower(), entry.get('t', '')
+    prefix = ('inspection report' if 'Inspection' in kind
+              else 'drawing' if ('Drawing' in kind or 'Plan' in kind)
+              else 'proceeding')
+    for fid, fname in in_folder:
+        if fname.lower() == wanted:
+            return fid
+    for fid, fname in in_folder:
+        if fname.lower().startswith(prefix) and fname.lower().endswith('.pdf'):
+            return fid
+    return ''
+
+
 for name, (out, _seen) in results.items():
     for _r in out:
-        _r['files'] = [_f for _f in _r['files'] if _f.get('id') not in na]
+        # Older records name some documents without a file id: find the real file in the record's folder.
+        _in_folder = folder_files.get(_r.get('fu'), [])
+        for _f in _r['files']:
+            if not _f.get('id'):
+                _f['id'] = match_file(_f, _in_folder)
+        # Only list documents that really exist (never link to a whole folder or a placeholder).
+        _r['files'] = [_f for _f in _r['files'] if _f.get('id') and _f['id'] not in na]
         for _f in _r['files']:
             if not _f.get('d') and _f.get('id') in dates:
                 _f['d'] = dates[_f['id']]

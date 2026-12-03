@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
   FileCheck2,
@@ -37,6 +37,9 @@ const formatDate = (d) => {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${m[3]} ${months[Number(m[2]) - 1] || m[2]} ${m[1]}`;
 };
+
+const MIN_LIVE_CHARS = 3;
+const TYPING_PAUSE_MS = 400;
 
 export default function PublicSearchPortal({
   onOpenPdf,
@@ -99,6 +102,29 @@ export default function PublicSearchPortal({
     loadGlobalStats();
   }, []);
 
+  // Search as the user types: results follow shortly after they pause, no button press needed.
+  const requestId = useRef(0);
+  useEffect(() => {
+    const q = searchInput.trim();
+    if (q.length < MIN_LIVE_CHARS) {
+      if (!q) {
+        requestId.current += 1;
+        setActiveQuery('');
+        setHasSearched(false);
+        setLoading(false);
+      }
+      return undefined;
+    }
+    if (hasSearched && q === activeQuery) return undefined;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setActiveQuery(q);
+      setPage(1);
+      setHasSearched(true);
+    }, TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
   // Fetch results only when search has been initiated and an active query exists
   useEffect(() => {
     if (hasSearched && activeQuery.trim()) {
@@ -107,6 +133,7 @@ export default function PublicSearchPortal({
   }, [activeQuery, datasetMode, authority, year, status, projectType, page, pageSize, hasSearched]);
 
   const executeSearch = async () => {
+    const id = ++requestId.current;
     setLoading(true);
     setSearchError('');
     try {
@@ -122,12 +149,14 @@ export default function PublicSearchPortal({
         page_size: pageSize
       });
 
+      if (id !== requestId.current) return; // a newer search has started
       setRelatedFiles(data.files || []);
       setTotalFiles(data.total_files || 0);
       setProposals(data.records || []);
       setTotalRecords(data.total_records || 0);
       setTotalPages(data.total_pages || 1);
     } catch (err) {
+      if (id !== requestId.current) return;
       console.error('Failed to load public search results:', err);
       setRelatedFiles([]);
       setProposals([]);
@@ -136,7 +165,7 @@ export default function PublicSearchPortal({
       setSearchError(err.message || 'Failed to load search results');
       if (onShowToast) onShowToast('Failed to load search results', 'error');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   };
 
@@ -149,6 +178,7 @@ export default function PublicSearchPortal({
       return;
     }
     setValidationError('');
+    if (!hasSearched || q !== activeQuery) setLoading(true);
     setActiveQuery(q);
     setPage(1);
     setHasSearched(true);
@@ -398,7 +428,7 @@ export default function PublicSearchPortal({
       {/* 1. When NOT searched yet: Clean Guidance & Repository Overview */}
       {!hasSearched ? null : (
         /* 2. When SEARCHED: Check file availability and display appropriate state */
-        loading ? (
+        loading && !proposals.length && !relatedFiles.length ? (
           <div className="glass-card" style={{ padding: '60px 24px', textAlign: 'center', background: '#ffffff', borderRadius: '16px' }}>
             <div className="loading-spinner" style={{ margin: '0 auto 16px', width: '42px', height: '42px', borderWidth: '3.5px' }}></div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>

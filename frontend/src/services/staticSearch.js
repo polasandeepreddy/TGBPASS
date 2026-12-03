@@ -17,9 +17,6 @@ const tokenize = (s) => s.split(/[^a-z0-9]+/).filter(Boolean);
 const driveViewUrl = (id) => `https://drive.google.com/file/d/${id}/preview`;
 const driveDownloadUrl = (id) => `https://drive.google.com/uc?export=download&id=${id}`;
 
-const driveFolderViewUrl = (id) => `https://drive.google.com/embeddedfolderview?id=${id}#list`;
-const driveFolderUrl = (id) => `https://drive.google.com/drive/folders/${id}`;
-
 // "folder/doc name" -> { view, download } Drive URLs, filled as records load so api.getDocumentUrl can resolve links.
 export const documentIds = new Map();
 export const docKey = (folder, name) => `${folder}/${name}`;
@@ -59,9 +56,9 @@ const prepare = (name, rec) => {
   setDoc(draw, 'drawing_pdf');
   setDoc(insp, 'inspection_report');
   rec.files = rec.files.map((f) => {
-    // Prefer the exact Drive file; otherwise fall back to the record's Drive folder.
-    const view = f.id ? driveViewUrl(f.id) : (rec.fu ? driveFolderViewUrl(rec.fu) : '');
-    const download = f.id ? driveDownloadUrl(f.id) : (rec.fu ? driveFolderUrl(rec.fu) : '');
+    // Only exact files: a folder link would expose everything else stored beside the document.
+    const view = f.id ? driveViewUrl(f.id) : '';
+    const download = f.id ? driveDownloadUrl(f.id) : '';
     if (view) documentIds.set(docKey(rec.folder_name, f.n), { view, download });
     const available = !!view;
     return {
@@ -101,6 +98,8 @@ const loadDataset = (name) => (datasetPromises[name] ||= (async () => {
 }));
 
 // Same pattern the Worker enforces (worker/driveSearch.js).
+// Live typing: only ask Drive once the number is complete (ends in its year, e.g. /2021 or /2024-OC).
+const ENDS_IN_YEAR = /\/(19|20)\d{2}(-[A-Za-z]+)?$/;
 const REFERENCE = /^(?=.*\d{4,})[A-Za-z0-9-]{1,12}(\/[A-Za-z0-9-]{1,12}){2,5}$/;
 
 /** Names of Drive folders whose PDFs contain the reference. Empty if live search is unavailable. */
@@ -178,7 +177,7 @@ export async function staticPublicSearch({
 
   // A full number we don't hold may still be written inside a PDF: ask Google Drive.
   let driveHits = null;
-  if (!hasExact && REFERENCE.test(query)) {
+  if (!hasExact && REFERENCE.test(query) && ENDS_IN_YEAR.test(query)) {
     driveHits = await driveSearch(query);
     const isHit = (r) => driveHits.has(r.folder_name);
     if (loaded.some(([, rows]) => rows.some(isHit))) {
