@@ -222,7 +222,7 @@ export default function DonateButton() {
 
                   <a href={upiLink(amt, ref)} className="dn-cta"><Smartphone size={18} />Pay {inr(amt)} via UPI</a>
 
-                  {ref ? (
+                  {ref && (
                     <>
                       <div className="dn-divider">after you pay</div>
                       <p className="dn-disclaimer">
@@ -235,8 +235,6 @@ export default function DonateButton() {
                         {busy ? 'Please wait…' : 'I have donated'}
                       </button>
                     </>
-                  ) : (
-                    <p className="dn-disclaimer" style={{ marginTop: 14, textAlign: 'center' }}>Tracking is unavailable right now, but you can still pay.</p>
                   )}
                 </>
               ) : (
