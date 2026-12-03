@@ -50,3 +50,4 @@ Thumbs.db
 
 # Donation records (local DB)
 donations.db
+worker_token.json

@@ -100,6 +100,20 @@ const loadDataset = (name) => (datasetPromises[name] ||= (async () => {
   throw err;
 }));
 
+// Same pattern the Worker enforces (worker/driveSearch.js).
+const REFERENCE = /^(?=.*\d{4,})[A-Za-z0-9-]{1,12}(\/[A-Za-z0-9-]{1,12}){2,5}$/;
+
+/** Names of Drive folders whose PDFs contain the reference. Empty if live search is unavailable. */
+const driveSearch = async (reference) => {
+  try {
+    const res = await fetch(`/api/drive-search?q=${encodeURIComponent(reference)}`);
+    const json = await res.json();
+    return new Set(json.data || []);
+  } catch {
+    return new Set();
+  }
+};
+
 const isPlaceholder = (t) => {
   if (!t) return true;
   const s = t.trim().toLowerCase();
@@ -159,8 +173,19 @@ export async function staticPublicSearch({
   const loaded = await Promise.all(targets.map(async (name) => [name, await loadDataset(name)]));
 
   // An exact full reference match isolates the results to that reference.
-  const isExact = (r) => r._fn === q || r._pn === q || (qA.length >= 5 && (r._fnA === qA || r._pnA === qA));
-  const hasExact = loaded.some(([, rows]) => rows.some(isExact));
+  let isExact = (r) => r._fn === q || r._pn === q || (qA.length >= 5 && (r._fnA === qA || r._pnA === qA));
+  let hasExact = loaded.some(([, rows]) => rows.some(isExact));
+
+  // A full number we don't hold may still be written inside a PDF: ask Google Drive.
+  let driveHits = null;
+  if (!hasExact && REFERENCE.test(query)) {
+    driveHits = await driveSearch(query);
+    const isHit = (r) => driveHits.has(r.folder_name);
+    if (loaded.some(([, rows]) => rows.some(isHit))) {
+      isExact = isHit;
+      hasExact = true;
+    }
+  }
 
   const matchesBroad = (r) => {
     if (tokens.length > 1) return tokens.every((t) => r._text.includes(t));
@@ -190,7 +215,9 @@ export async function staticPublicSearch({
       seenRecords.add(recKey);
 
       const priority = hasExact ? 1 : priorityOf(r, q, qA);
-      const snippet = snippetOf(r, q, qA);
+      const snippet = driveHits?.has(r.folder_name)
+        ? `Found inside document text: ${query}`
+        : snippetOf(r, q, qA);
       records.push({ ...r, match_priority: priority });
       for (const f of r.files) {
         const fk = `${f.reference_no}|${f.doc_name}`;

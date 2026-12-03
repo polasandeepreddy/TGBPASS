@@ -91,6 +91,10 @@ for _out, _seen in results.values():
 _pp = SITE_DIR / 'cache' / 'permits.json'  # written by fetch_permits.py (Drive 'Permit Number.txt')
 _dp = SITE_DIR / 'cache' / 'dates.json'
 dates = json.loads(_dp.read_text(encoding='utf-8')) if _dp.exists() else {}
+_np = SITE_DIR / 'cache' / 'not_available.json'
+na = set(json.loads(_np.read_text(encoding='utf-8'))) if _np.exists() else set()
+_fp = SITE_DIR / 'cache' / 'folder_files.json'
+folder_files = json.loads(_fp.read_text(encoding='utf-8')) if _fp.exists() else {}
 permits = json.loads(_pp.read_text(encoding='utf-8')) if _pp.exists() else {}
 added = {'tgbpass': 0, 'oc_bp': 0}
 for key, p in progress.items():
@@ -109,6 +113,23 @@ for key, p in progress.items():
         files.append({'t': proc_t, 'n': 'Proceeding.pdf' if name == 'oc_bp' else 'Proceeding_Letter.pdf', 'd': dates.get(proc_id, ''), 'id': proc_id})
     if draw_id:
         files.append({'t': draw_t, 'n': 'Drawing.pdf', 'd': dates.get(draw_id, ''), 'id': draw_id})
+    if folder_id and folder_id in folder_files:
+        files = []
+        seen_t = set()
+        for fid, fname in folder_files[folder_id]:
+            ln = fname.lower()
+            if ln.startswith('proceeding') and ln.endswith('.pdf'):
+                t = proc_t
+            elif ln == 'drawing.pdf':
+                t = draw_t
+            elif ln.startswith('inspection report'):
+                t = 'Site Inspection Report'
+            else:
+                continue
+            if t in seen_t:
+                continue
+            seen_t.add(t)
+            files.append({'t': t, 'n': fname, 'd': dates.get(fid, ''), 'id': fid})
     rec = {'file_number': key, 'folder_name': key.replace('/', '_'), 'row_number': 0,
            'source_label': 'DPMS OC & BP' if name == 'oc_bp' else 'TG-bPASS',
            'files': files}
@@ -124,6 +145,11 @@ for key, p in progress.items():
 print(f"added from progress.json: {added}")
 
 for name, (out, _seen) in results.items():
+    for _r in out:
+        _r['files'] = [_f for _f in _r['files'] if _f.get('id') not in na]
+        for _f in _r['files']:
+            if not _f.get('d') and _f.get('id') in dates:
+                _f['d'] = dates[_f['id']]
     for old in OUT.glob(f'{name}-*.json'):
         old.unlink()
     shards = [out[i:i + SHARD_SIZE] for i in range(0, len(out), SHARD_SIZE)] or [[]]
