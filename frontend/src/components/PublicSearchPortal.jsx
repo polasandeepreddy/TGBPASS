@@ -71,8 +71,8 @@ export default function PublicSearchPortal({
   const [pageSize, setPageSize] = useState(25);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
-  // View mode: 'files' (Related Files table, default) or 'records' (Application dossiers table)
-  const [activeView, setActiveView] = useState('files');
+  // View mode: 'records' (Application dossiers table, default) or 'files' (Related Files table)
+  const [activeView, setActiveView] = useState('records');
 
   // Sync with prop from navbar if changed
   useEffect(() => {
@@ -152,7 +152,7 @@ export default function PublicSearchPortal({
     setActiveQuery(q);
     setPage(1);
     setHasSearched(true);
-    setActiveView('files');
+    setActiveView('records');
   };
 
   const handleQuickSearch = (queryText, mode = 'all', extraFilters = {}) => {
@@ -166,7 +166,7 @@ export default function PublicSearchPortal({
     if (extraFilters.docFilter) setDocFilter(extraFilters.docFilter);
     setPage(1);
     setHasSearched(true);
-    setActiveView('files');
+    setActiveView('records');
   };
 
   const handleClear = () => {
@@ -184,7 +184,7 @@ export default function PublicSearchPortal({
     setProposals([]);
     setTotalRecords(0);
     setHasSearched(false);
-    setActiveView('files');
+    setActiveView('records');
   };
 
   const handleDatasetSwitch = (mode) => {
@@ -568,23 +568,6 @@ export default function PublicSearchPortal({
                 }}>
                   <button
                     type="button"
-                    onClick={() => setActiveView('files')}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: '7px',
-                      border: 'none',
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      background: activeView === 'files' ? '#16a34a' : 'transparent',
-                      color: activeView === 'files' ? '#ffffff' : '#166534'
-                    }}
-                  >
-                    📄 Related Files ({totalFiles})
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setActiveView('records')}
                     style={{
                       padding: '6px 14px',
@@ -599,6 +582,23 @@ export default function PublicSearchPortal({
                     }}
                   >
                     📁 Applications ({totalRecords})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('files')}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: '7px',
+                      border: 'none',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      background: activeView === 'files' ? '#16a34a' : 'transparent',
+                      color: activeView === 'files' ? '#ffffff' : '#166534'
+                    }}
+                  >
+                    📄 Related Files ({totalFiles})
                   </button>
                 </div>
 
@@ -615,7 +615,7 @@ export default function PublicSearchPortal({
               </div>
             </div>
 
-            {/* Main Table: Related Files View (Default) or Application Dossiers View */}
+            {/* Main Table: Application Dossiers View (Default) or Related Files View */}
             <div className="table-container">
               {activeView === 'files' ? (
                 /* 1. RELATED FILES VIEW TABLE */
