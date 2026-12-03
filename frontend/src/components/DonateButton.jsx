@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { Heart, X, Smartphone, ChevronDown, Check, Download } from 'lucide-react';
@@ -10,6 +10,7 @@ const UPI_ID = import.meta.env.VITE_DONATE_UPI_ID || '';
 const PAYEE_NAME = import.meta.env.VITE_DONATE_NAME || 'TG-bPASS';
 const MIN_AMOUNT = 1;
 const PRESETS = [50, 100, 250, 500, 1000];
+const DEFAULT_AMOUNT = '100';
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 const newToken = () => {
@@ -22,15 +23,13 @@ const upiLink = (amount, ref) =>
   `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}` +
   `&am=${amount}&cu=INR&tn=${encodeURIComponent(ref ? `Donation ${ref}` : 'Donation')}`;
 
-const STEPS = ['amount', 'pay', 'thanks'];
-
 // Links that download a document (Drive file, Drive folder fallback, or the backend's ?download=1).
 const DOWNLOAD_LINK = /drive\.google\.com\/(uc\?export=download|drive\/folders\/)|[?&]download=1/;
 
 export default function DonateButton() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState('amount');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(DEFAULT_AMOUNT);
   const [donor, setDonor] = useState({ name: '', email: '', phone: '' });
   const [showDetails, setShowDetails] = useState(false);
   const [token, setToken] = useState(newToken);
@@ -41,14 +40,13 @@ export default function DonateButton() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [afterDownload, setAfterDownload] = useState(false);
-  const amountInput = useRef(null);
 
   // Invite a voluntary donation whenever a document is downloaded. The download itself is never blocked.
   // Capture phase, because dialogs stop click propagation.
   useEffect(() => {
     const onDocumentClick = (e) => {
       const link = e.target.closest?.('a[href]');
-      if (link && DOWNLOAD_LINK.test(link.href)) { setAfterDownload(true); setOpen(true); }
+      if (link && DOWNLOAD_LINK.test(link.href)) { setAfterDownload(true); setStep('amount'); setError(''); setOpen(true); }
     };
     document.addEventListener('click', onDocumentClick, true);
     return () => document.removeEventListener('click', onDocumentClick, true);
@@ -58,7 +56,7 @@ export default function DonateButton() {
   const amountOk = Number.isInteger(amt) && amt >= MIN_AMOUNT;
 
   const reset = () => {
-    setStep('amount'); setAmount(''); setDonor({ name: '', email: '', phone: '' }); setShowDetails(false);
+    setStep('amount'); setAmount(DEFAULT_AMOUNT); setDonor({ name: '', email: '', phone: '' }); setShowDetails(false);
     setToken(newToken()); setRef(''); setStatus('pending'); setUtr(''); setError('');
   };
   const close = () => {
@@ -134,7 +132,7 @@ export default function DonateButton() {
 
   const header = {
     amount: afterDownload
-      ? ['Support upcoming development', 'Your download opens in a new tab. A voluntary donation helps us add more files.']
+      ? ['Support upcoming development', 'Your download opens in a new tab. A one-time donation helps us add more files.']
       : ['Support this portal', 'A voluntary, one-time contribution — any amount helps.'],
     pay: ['Complete your donation', 'Scan the QR code or open your UPI app.'],
     thanks: ['Thank you', '']
@@ -157,12 +155,9 @@ export default function DonateButton() {
           <div className="dn-card" role="dialog" aria-modal="true" aria-label="Donate">
             <div className="dn-header">
               <button type="button" className="dn-close" onClick={close} aria-label="Close"><X size={18} /></button>
-              <div className="dn-badge"><Heart size={24} fill="#fff" /></div>
+              <div className="dn-badge"><Heart size={22} fill="currentColor" /></div>
               <h3 className="dn-title">{header[0]}</h3>
               {header[1] && <p className="dn-sub">{header[1]}</p>}
-              <div className="dn-steps" aria-hidden="true">
-                {STEPS.map((s, i) => <span key={s} className={`dn-step ${i <= STEPS.indexOf(step) ? 'on' : ''}`} />)}
-              </div>
             </div>
 
             <div className="dn-body">
@@ -178,15 +173,11 @@ export default function DonateButton() {
                         {inr(p)}
                       </button>
                     ))}
-                    <button type="button" className={`dn-preset ${amountOk && !PRESETS.includes(amt) ? 'on' : ''}`}
-                      onClick={() => amountInput.current?.focus()}>
-                      Other
-                    </button>
                   </div>
                   <div className="dn-field">
                     <span className="dn-rupee">₹</span>
-                    <input ref={amountInput} className="dn-input amount" type="number" min={MIN_AMOUNT} step="1"
-                      inputMode="numeric" value={amount} placeholder="Enter your own amount"
+                    <input className="dn-input amount" type="number" min={MIN_AMOUNT} step="1"
+                      inputMode="numeric" value={amount} placeholder="Or enter your own amount"
                       aria-label="Donation amount in rupees"
                       onChange={(e) => { setAmount(e.target.value); setError(''); }} />
                   </div>
@@ -212,9 +203,9 @@ export default function DonateButton() {
                     {busy ? 'Please wait…' : amountOk ? `Continue · ${inr(amt)}` : 'Enter an amount'}
                   </button>
                   <div className="dn-trust">
-                    <span>One-time only</span><span>No fees</span><span>No sign-up</span>
+                    <span>One-time only</span><span>No sign-up</span>
                   </div>
-                  {afterDownload && <button type="button" className="dn-link" onClick={close}>No thanks</button>}
+                  {afterDownload && <button type="button" className="dn-link" onClick={close}>No thanks, close</button>}
                 </form>
               ) : step === 'pay' ? (
                 <>
