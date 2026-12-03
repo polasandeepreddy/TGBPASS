@@ -57,6 +57,8 @@ export default function PdfViewerModal({
             <a 
               href={downloadUrl} 
               download 
+              target="_blank" 
+              rel="noopener noreferrer" 
               className="icon-btn"
               title="Download PDF File"
             >

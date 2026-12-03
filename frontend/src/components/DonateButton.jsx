@@ -24,6 +24,9 @@ const upiLink = (amount, ref) =>
 
 const STEPS = ['amount', 'pay', 'thanks'];
 
+// Links that download a document (Drive file, Drive folder fallback, or the backend's ?download=1).
+const DOWNLOAD_LINK = /drive\.google\.com\/(uc\?export=download|drive\/folders\/)|[?&]download=1/;
+
 export default function DonateButton() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState('amount');
@@ -37,7 +40,19 @@ export default function DonateButton() {
   const [qr, setQr] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [afterDownload, setAfterDownload] = useState(false);
   const amountInput = useRef(null);
+
+  // Invite a voluntary donation whenever a document is downloaded. The download itself is never blocked.
+  // Capture phase, because dialogs stop click propagation.
+  useEffect(() => {
+    const onDocumentClick = (e) => {
+      const link = e.target.closest?.('a[href]');
+      if (link && DOWNLOAD_LINK.test(link.href)) { setAfterDownload(true); setOpen(true); }
+    };
+    document.addEventListener('click', onDocumentClick, true);
+    return () => document.removeEventListener('click', onDocumentClick, true);
+  }, []);
 
   const amt = Number(amount);
   const amountOk = Number.isInteger(amt) && amt >= MIN_AMOUNT;
@@ -118,7 +133,9 @@ export default function DonateButton() {
   };
 
   const header = {
-    amount: ['Support this portal', 'A voluntary, one-time contribution — any amount helps.'],
+    amount: afterDownload
+      ? ['Support upcoming development', 'Your download opens in a new tab. A voluntary donation helps us add more files.']
+      : ['Support this portal', 'A voluntary, one-time contribution — any amount helps.'],
     pay: ['Complete your donation', 'Scan the QR code or open your UPI app.'],
     thanks: ['Thank you', '']
   }[step];
@@ -128,7 +145,7 @@ export default function DonateButton() {
       <button
         type="button"
         className="btn-primary"
-        onClick={() => setOpen(true)}
+        onClick={() => { setAfterDownload(false); setOpen(true); }}
         style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 18px', fontSize: '0.9rem', fontWeight: 700, borderRadius: 'var(--radius-full)' }}
       >
         <Heart size={16} />
@@ -197,6 +214,7 @@ export default function DonateButton() {
                   <div className="dn-trust">
                     <span>One-time only</span><span>No fees</span><span>No sign-up</span>
                   </div>
+                  {afterDownload && <button type="button" className="dn-link" onClick={close}>No thanks</button>}
                 </form>
               ) : step === 'pay' ? (
                 <>
